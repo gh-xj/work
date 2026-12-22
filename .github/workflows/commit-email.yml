@@ -1,0 +1,28 @@
+name: commit-email
+
+# Every commit must use a GitHub noreply address (author and committer).
+# Fix a rejected commit: git config user.email "ID+USER@users.noreply.github.com",
+# then redo the commit.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  commit-email:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Check author and committer emails
+        run: |
+          set -o pipefail
+          git log --format='%H%x09%ae%x09%ce' HEAD | awk -F'\t' '
+            function ok(e) { return e == "noreply@github.com" || e ~ /@users\.noreply\.github\.com$/ }
+            !ok($2) || !ok($3) { print "::error::" $1 " does not use a GitHub noreply email"; bad = 1 }
+            END { exit bad }'
