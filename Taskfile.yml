@@ -1,0 +1,97 @@
+version: "3"
+
+tasks:
+  deps:
+    desc: Sync module dependencies
+    cmds:
+      - go mod tidy
+
+  fmt:
+    desc: Format Go files
+    cmds:
+      - gofmt -w .
+
+  fmt:check:
+    desc: Fail when gofmt would change files
+    cmds:
+      - test -z "$(gofmt -l .)"
+
+  lint:
+    desc: Run static checks
+    deps: [deps, fmt:check]
+    cmds:
+      - go vet ./...
+
+  test:
+    desc: Run tests
+    deps: [deps, fmt:check]
+    cmds:
+      - go test ./...
+
+  build:
+    desc: Build the work binary
+    deps: [deps, fmt:check]
+    cmds:
+      - mkdir -p bin
+      - go build -o bin/work ./cmd/work
+
+  run:
+    desc: Run work without building
+    cmds:
+      - go run ./cmd/work {{.CLI_ARGS}}
+
+  smoke:
+    desc: Deterministic smoke checks for the work CLI
+    deps: [build]
+    cmds:
+      - ./bin/work --json version | jq -e '.name == "work"' >/dev/null
+      - |
+        set -eu
+        S=$(mktemp -d)
+        trap 'rm -rf "$S"' EXIT
+        w() { ./bin/work --store "$S/.work" "$@"; }
+        w init
+        cat > "$S/.work/config.yaml" <<'YAML'
+        version: 1
+        fields:
+          epic:
+            type: enum
+            values: [api, web]
+        rules:
+          - when: [blocked_on=owner]
+            require: [ask!=]
+        views:
+          api: [epic=api]
+        board:
+          group_by: epic
+        YAML
+        w new "Smoke item" epic=api priority=P1 label=smoke
+        w new "Child item" parent=W-0001
+        if w new "Bad" bogus=1 2>/dev/null; then echo "unknown field accepted"; exit 1; fi
+        w set W-0001 next="check smoke" link+=https://example.test/1 label+=cli
+        w show W-0001 --json | jq -e '.schema_version == "v2" and .item.epic == "api" and (.item.labels | length) == 2 and .item.links[0] == "https://example.test/1"' >/dev/null
+        w --actor smoke claim W-0001 --for 1h
+        w show W-0001 --json | jq -e '.item.claimant == "smoke" and .item.status == "active" and .item.claim_until != null' >/dev/null
+        w view api --json | jq -e '[.items[].id] == ["W-0001"]' >/dev/null
+        if w --actor other set W-0001 next=steal 2>/dev/null; then echo "claim not enforced"; exit 1; fi
+        w --actor smoke ask W-0001 "Ship it?" --options "ship|wait"
+        w show W-0001 --json | jq -e '.item.status == "blocked" and .item.blocked_on == "owner" and .item.ask_options == ["ship","wait"]' >/dev/null
+        w --actor owner answer W-0001 1
+        w show W-0001 --json | jq -e '.item.status == "active" and .item.answers[0].answer == "ship" and .item.ask == null' >/dev/null
+        w --actor smoke done W-0001 smoke complete
+        w show W-0001 --json | jq -e '.item.status == "done" and .item.result == "smoke complete" and .item.completed_at != null' >/dev/null
+        w ls --json | jq -e '[.items[].id] == ["W-0002"]' >/dev/null
+        w brief W-0002 | grep -q "W-0001 Smoke item"
+        w check
+        w board -o "$S/board.html" >/dev/null
+        grep -qi "<!doctype html>" "$S/board.html"
+        w migrate --dry-run --json | jq -e '.migration.dry_run == true and (.migration.changes | length) == 0' >/dev/null
+        printf 'title: [broken\n' > "$S/.work/items/W-0003.yaml"
+        if w check >/dev/null 2>&1; then echo "check passed a broken file"; exit 1; fi
+        echo "smoke ok"
+
+  ci:
+    desc: Canonical CI contract command
+    deps: [lint, test, build, smoke]
+    cmds:
+      - echo "ci checks passed"
