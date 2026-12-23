@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.11.0 — 2026-12-23
+
+### Added
+
+- `work create`, `work list` and `work finish` are accepted as aliases of
+  `new`, `ls` and `done`.
+- `work new --quiet` prints only the new id; `new --json` also carries a
+  top-level `id`.
+- The store is found by walking up from the working directory, stopping at
+  the git root.
+- `require_actor: true` in `config.yaml` rejects writes with no actor.
+  `set` on an unclaimed open item without `--if-match` prints a hint.
+- `work check --strict` and `--git`; optional `check.stale_*_days` and
+  `check.pairing`; warnings for events with no actor, a stale `.work/items`
+  copy in a linked worktree, and a stale board.
+- `work board --check` exits non-zero when the board is out of date.
+
 ## v0.10.0 — 2026-12-18
 
 ### Added

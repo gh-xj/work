@@ -918,3 +918,13 @@ func TestNewQuietAndTopLevelID(t *testing.T) {
 		t.Fatalf("json id: %v %+v", err, got)
 	}
 }
+
+func TestGuessedVerbAliases(t *testing.T) {
+	store := filepath.Join(t.TempDir(), ".work")
+	for _, args := range [][]string{{"init"}, {"create", "a"}, {"finish", "W-0001", "ok"}, {"list", "--all"}} {
+		var out, errOut bytes.Buffer
+		if code := execWriters(append([]string{"--store", store}, args...), &out, &errOut); code != 0 {
+			t.Fatalf("work %v: exit %d: %s", args, code, errOut.String())
+		}
+	}
+}

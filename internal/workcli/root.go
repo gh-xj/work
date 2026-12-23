@@ -38,14 +38,14 @@ type CLI struct {
 
 	Setup        SetupCmd        `cmd:"" help:"save a default actor for this user without initializing a store"`
 	Init         InitCmd         `cmd:"" help:"initialize a work store"`
-	New          NewCmd          `cmd:"" help:"create a work item: work new \"<title>\" [key=value ...], or --batch for JSONL on stdin"`
+	New          NewCmd          `cmd:"" aliases:"create" help:"create a work item: work new \"<title>\" [key=value ...], or --batch for JSONL on stdin"`
 	Set          SetCmd          `cmd:"" help:"change fields: work set <id> key=value key+=v key-=v ..., or --batch for JSONL on stdin"`
-	Done         DoneCmd         `cmd:"" help:"mark an item done with a one-line result"`
+	Done         DoneCmd         `cmd:"" aliases:"finish" help:"mark an item done with a one-line result"`
 	Claim        ClaimCmd        `cmd:"" help:"become an item's claimant for 4h by default (fails while someone else holds it)"`
 	Release      ReleaseCmd      `cmd:"" help:"give up a claim, restoring the pre-claim status"`
 	Ask          AskCmd          `cmd:"" help:"park an item on a question for someone (default: owner)"`
 	Answer       AnswerCmd       `cmd:"" help:"answer an item's open question and unblock it"`
-	Ls           LsCmd           `cmd:"" help:"list items, open ones by default"`
+	Ls           LsCmd           `cmd:"" aliases:"list" help:"list items, open ones by default"`
 	View         ViewCmd         `cmd:"" help:"list a named view from config.yaml (ready, active, blocked, done, all built in)"`
 	Show         ShowCmd         `cmd:"" help:"print an item file as it is"`
 	Brief        BriefCmd        `cmd:"" help:"print an item with its parents and links, ready to hand to an agent"`
