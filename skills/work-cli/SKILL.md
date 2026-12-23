@@ -54,7 +54,8 @@ already covers `.lock`, `.*.tmp`, `.W-*.id` and `board.html`.
 
 - Select an actor on writes: `--actor <name>` overrides `WORK_ACTOR`, then
   the saved user preference. Agents use their assigned actor explicitly so
-  they do not inherit the developer's identity or claims.
+  they do not inherit the developer's identity or claims. With
+  `require_actor: true` in `config.yaml`, a write with no actor fails.
 - Write through `work new` / `work set` / `work done` and the other write
   commands below. Do not hand-edit item files unless `work` cannot express
   the change; run `work check` afterwards.
@@ -223,6 +224,7 @@ work show W-0001                         # the item file, as it is
 work --json show W-0001                  # every key, as JSON
 work brief W-0001                        # hand-off summary for an agent
 work check [--strict] [--git]            # validate every file; --strict fails on warnings
+work board --check                       # exit non-zero if the board is out of date
 work --json ls --where status=blocked    # machine-readable listing
 work --json --fields id,status,deadline ls   # only those keys per item (missing = null)
 work brief W-0001 --compact              # short hand-off: no raw file, parents on one line
@@ -305,6 +307,9 @@ work migrate                 # bring an older store up to date
   the list, then `work migrate`, then `work check`. From then on only
   v0.4+ may write that store. The repo README covers what migration
   converts and removes.
+
+`work create`, `work list` and `work finish` are aliases of `new`, `ls` and
+`done`.
 
 ## Daily loop
 
