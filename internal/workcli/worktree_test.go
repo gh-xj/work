@@ -369,3 +369,31 @@ func TestUpwardLookupStopsAtGitRoot(t *testing.T) {
 		t.Fatalf("plain subdir: %d %q", r.code, r.stderr)
 	}
 }
+
+func TestSeparateGitDirFindsMainThroughCoreWorktree(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	base, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo, wt := filepath.Join(base, "repo"), filepath.Join(base, "wt")
+	git(t, base, "init", "-q", "-b", "main", "--separate-git-dir", filepath.Join(base, "repo.git"), repo)
+	git(t, repo, "commit", "-q", "--allow-empty", "-m", "init")
+	git(t, repo, "worktree", "add", "-q", "-b", "side", wt)
+	okIn(t, repo, "init")
+	okIn(t, repo, "new", "shared item")
+
+	// git records no path back to the main checkout: fail, do not fork.
+	if r := inDir(t, wt, nil, "ls"); r.code == 0 {
+		t.Fatalf("ls without core.worktree: exit 0\n%s", r.stdout)
+	}
+	git(t, repo, "config", "core.worktree", repo)
+	if r := okIn(t, wt, "ls"); !strings.Contains(r.stdout, "shared item") {
+		t.Fatalf("ls from linked worktree: %s", r.stdout)
+	}
+	if r := okIn(t, repo, "ls"); !strings.Contains(r.stdout, "shared item") {
+		t.Fatalf("ls from main worktree: %s", r.stdout)
+	}
+}

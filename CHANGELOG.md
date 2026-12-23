@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- In a linked worktree of a repository with a separate git dir, the shared
+  store is found through `git config core.worktree`. Set it once:
+  `git config core.worktree <main checkout>`.
+
 ## v0.11.0 — 2026-12-23
 
 ### Added

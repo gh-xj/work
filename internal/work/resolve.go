@@ -151,6 +151,15 @@ func gitLayout(cwd string) (gitInfo, bool) {
 		if g.main != "" {
 			g.main = realPath(cwd, g.main)
 		}
+		// With a separate git dir (and in submodules) git lists the git dir
+		// itself as the main worktree; only core.worktree says where it is.
+		// Unset, the path stays as listed and the store is not found there,
+		// which beats writing to a linked checkout's own copy.
+		if common := realPath(cwd, lines[1]); g.main == common {
+			if dir, err := gitOut(cwd, "config", "--get", "core.worktree"); err == nil {
+				g.main = realPath(common, dir)
+			}
+		}
 	}
 	return g, true
 }
